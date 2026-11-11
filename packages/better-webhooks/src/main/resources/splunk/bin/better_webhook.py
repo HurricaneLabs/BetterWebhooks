@@ -315,6 +315,20 @@ if __name__ == "__main__":
         credential_name = settings["configuration"].get("credential")
         if credential_name == "None":
             credential_name = None
+        credential_2_name = settings["configuration"].get("credential_2")
+        if credential_2_name == "None":
+            credential_2_name = None
+        if (
+            credential_name
+            and credential_2_name
+            and stored_name(credential_name) == stored_name(credential_2_name)
+        ):
+            logger.error(
+                "Credential {} is picked as both the first and second credential, "
+                "so the webhook isn't sent",
+                stored_name(credential_name),
+            )
+            sys.exit(2)
 
         if credential_name:
             credential = get_credential(credential_name, session_key=session_key)
@@ -322,6 +336,12 @@ if __name__ == "__main__":
                 register_secret(credential.get(field))
         else:
             credential = None
+        if credential_2_name:
+            credential_2 = get_credential(credential_2_name, session_key=session_key)
+            for field in SECRET_FIELDS:
+                register_secret(credential_2.get(field))
+        else:
+            credential_2 = None
 
         # Before any credential builds its headers, so a refused alert sends
         # nothing anywhere, not even an OAuth token request
@@ -343,6 +363,14 @@ if __name__ == "__main__":
                 Source(f"the alert's header {row.number}", (row.name,), new=True)
                 for row in header_rows
             ]
+            if credential_2_name and credential_2:
+                sources.append(
+                    Source(
+                        f"credential {stored_name(credential_2_name)}",
+                        credential_claims(credential_2),
+                        new=True,
+                    )
+                )
             check_clashes(sources)
         except HeaderError as exc:
             logger.error("{}", exc)
@@ -369,10 +397,26 @@ if __name__ == "__main__":
 
         body = body.encode()
 
-        if credential_name and credential:
-            headers, auth = credential_auth(credential, credential_name, body, proxy)
-        else:
-            headers, auth = {}, None
+        headers: dict = {}
+        auth = None
+        for stored, name in (
+            (credential, credential_name),
+            (credential_2, credential_2_name),
+        ):
+            if name and stored:
+                stored_headers, stored_auth = credential_auth(stored, name, body, proxy)
+                for key, value in stored_headers.items():
+                    # OAuth's Accept and Content-Type are defaults (Tim, PR 1 triage K8):
+                    # an explicit header the other credential set wins
+                    if (
+                        stored["type"] == "oauth"
+                        and key in ("Accept", "Content-Type")
+                        and any(k.lower() == key.lower() for k in headers)
+                    ):
+                        continue
+                    headers[key] = value
+                # Two credentials can't both set Authorization: check_clashes refused that
+                auth = auth or stored_auth
 
         user_agent = settings["configuration"].get("user_agent", "Splunk")
         # Keep the pattern verbatim — stripping would break regexes with
