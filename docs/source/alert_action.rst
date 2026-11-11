@@ -4,8 +4,8 @@ Alert Action
 =============
 
 The "Better Webhook" alert action has these parameters: the URL that the
-webhook will POST to, an optional credential (see :doc:`credentials`), the
-POST body format, an optional failure pattern, and up to three headers of its
+webhook will POST to, an optional credential (see :doc:`credentials`), an optional second credential,
+the POST body format, an optional failure pattern, and up to three headers of its
 own.
 
 Body Format
@@ -127,6 +127,7 @@ The alert action can be triggered directly from SPL using the ``| sendalert`` co
    | sendalert better_webhook
        param.url="https://hooks.example.com/webhook"
        param.credential="my_credential_name"
+       param.credential_2="my_api_key"
        param.header_1_name="X-Source"
        param.header_1_value="splunk"
        param.body_format="$$none$$"

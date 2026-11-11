@@ -12,6 +12,16 @@ param.body_format = <string>
 param.credential = <string>
 * The saved credential to use.
 
+param.credential_2 = <string>
+* An optional second saved credential, for receivers that need two, such as
+  an OAuth bearer token plus an API key in a custom header.
+* It must not set a header the first credential, a header row or the URL's
+  user info sets, and must not be the first credential again. Such an alert
+  fails without sending anything.
+* The Accept and Content-Type an OAuth credential sends are defaults the other
+  credential may replace.
+* Defaults to empty (none).
+
 param.body_failure_regex = <string>
 * Optional regular expression matched against the response body of a 2xx
   response. A match is treated as a failed delivery.
