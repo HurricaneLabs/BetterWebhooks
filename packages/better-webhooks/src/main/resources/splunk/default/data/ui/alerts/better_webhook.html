@@ -163,12 +163,12 @@
         </div>
     </div>
     <div class="control-group">
-        <label class="control-label" for="better_webhook.credential_2">Second credential</label>
+        <label class="control-label" for="better_webhook.credential_2">Second Credential</label>
         <div class="controls">
         <splunk-search-dropdown
             name="action.better_webhook.param.credential_2"
             id="better_webhook.credential_2"
-            search='| rest /servicesNS/-/-/storage/passwords | search realm=better_webhooks | append [|makeresults | eval title="None", username="None (no auth)"]'
+            search='| rest /servicesNS/-/-/storage/passwords | search realm=better_webhooks | append [|makeresults | eval title="None", username="None"]'
             value-field="title"
             label-field="username"
         >

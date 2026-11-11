@@ -4,9 +4,9 @@ Alert Action
 =============
 
 The "Better Webhook" alert action has these parameters: the URL that the
-webhook will POST to, an optional credential (see :doc:`credentials`), an optional second credential,
-the POST body format, an optional failure pattern, and up to three headers of its
-own.
+webhook will POST to, an optional credential (see :doc:`credentials`), an
+optional second credential, the POST body format, an optional failure pattern,
+and up to three headers of its own.
 
 Body Format
 ------------
@@ -63,7 +63,7 @@ The following tokens are available for use in the POST body format:
 * ``$$owner$$`` - The owner of the search
 * ``$$results_link$$`` - A link to the search results
 * ``$$full_result$$`` - The complete search results
-* ``$$none$$`` - Special token that sends an empty POST body with no Content-Type header, unless a header row or an OAuth credential sets one
+* ``$$none$$`` - Special token that sends an empty POST body with no automatic Content-Type header, so the request carries one only if a header row or a credential sets it. With any other body, the automatic ``application/json`` replaces a credential's Content-Type, and a header row can still replace the automatic one.
 
 Failure Pattern
 ----------------
@@ -132,9 +132,9 @@ The alert action can be triggered directly from SPL using the ``| sendalert`` co
        param.header_1_value="splunk"
        param.body_format="$$none$$"
 
-Pass ``param.credential`` as the credential **name** as it appears on the credentials page —
-not the full internal storage key. ``param.body_format`` accepts the same tokens listed above
-and behaves identically to the GUI field.
+Pass ``param.credential`` and ``param.credential_2`` as the credential **name** as it appears
+on the credentials page — not the full internal storage key. ``param.body_format`` accepts the
+same tokens listed above and behaves identically to the GUI field.
 
 Adaptive response (Enterprise Security)
 ----------------------------------------

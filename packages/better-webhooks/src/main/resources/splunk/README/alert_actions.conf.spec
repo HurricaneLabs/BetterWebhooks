@@ -19,7 +19,7 @@ param.credential_2 = <string>
   user info sets, and must not be the first credential again. Such an alert
   fails without sending anything.
 * The Accept and Content-Type an OAuth credential sends are defaults the other
-  credential may replace.
+  credential or a header row may replace.
 * Defaults to empty (none).
 
 param.body_failure_regex = <string>

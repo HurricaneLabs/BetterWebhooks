@@ -105,19 +105,19 @@ client ID and secret go to the token URL as HTTP Basic auth.
 Two credentials on one alert
 -----------------------------
 
-An alert can use a second credential, picked in its **Second credential**
+An alert can use a second credential, picked in its **Second Credential**
 dropdown, for a receiver that wants two kinds of authentication at once: for
 example an OAuth bearer token plus an API key in a custom header, as some API
 gateways expect.
 
-The two must not set the same header. The exception is the Accept and
-Content-Type headers an OAuth credential sends: they are defaults, and the
+The two must not set the same header. The exception is the ``Accept`` and
+``Content-Type`` headers an OAuth credential sends: they are defaults, and the
 other credential may set its own. Basic auth and OAuth both set
 ``Authorization``, so they can't be combined, and neither can a second
 credential that sets ``Authorization`` with a URL that holds a user name and
 password. An alert whose credentials clash, or that picks the same credential
-twice, fails without sending anything, and the log names the header and both
-credentials.
+twice, fails without sending anything. The log names the header and both
+credentials, or the credential picked twice.
 
 In SPL, the parameter is ``param.credential_2``.
 
