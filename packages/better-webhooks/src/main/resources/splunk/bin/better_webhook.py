@@ -414,6 +414,10 @@ if __name__ == "__main__":
                         and any(k.lower() == key.lower() for k in headers)
                     ):
                         continue
+                    # One spelling per header, so the automatic headers set at
+                    # send time replace this one whatever its case
+                    for existing in [k for k in headers if k.lower() == key.lower()]:
+                        del headers[existing]
                     headers[key] = value
                 # Two credentials can't both set Authorization: check_clashes refused that
                 auth = auth or stored_auth
