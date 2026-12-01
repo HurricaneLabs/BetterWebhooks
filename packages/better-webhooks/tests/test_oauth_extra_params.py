@@ -100,6 +100,7 @@ def test_a_parameter_with_its_own_handling_is_refused_before_any_request(
         pytest.param(f"audience=x& scope={VALUE_SECRET}", id="space-before-name"),
         pytest.param(f"scope ={VALUE_SECRET}", id="space-after-name"),
         pytest.param(f"audience=x&\tscope={VALUE_SECRET}", id="tab-before-name"),
+        pytest.param(f"audience={VALUE_SECRET}%FF", id="invalid-utf8-escape"),
     ],
 )
 def test_a_malformed_value_is_refused_without_quoting_it(

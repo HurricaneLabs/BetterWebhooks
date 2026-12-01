@@ -37,7 +37,10 @@ def parse_extra_params(text: str) -> list[tuple[str, str]]:
     if not text:
         return []
     try:
-        pairs = parse_qsl(text, keep_blank_values=True, strict_parsing=True)
+        # errors="strict": a broken %-escape fails instead of sending U+FFFD
+        pairs = parse_qsl(
+            text, keep_blank_values=True, strict_parsing=True, errors="strict"
+        )
     except ValueError:
         pairs = None
     # Raised here, not from the except: Python's own error quotes the field. No real
