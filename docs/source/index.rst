@@ -3,11 +3,42 @@ Better Webhooks
 
 **Better Webhooks** is a Splunk app that implements a more-fully-featured alert action
 for sending Webhooks. With it, you can authenticate your Webhooks (with either HTTP
-basic auth, a custom HTTP header, or HMAC). Additionally, you can customize the HTTP
+basic auth, a custom HTTP header, HMAC, or an OAuth client credentials token). Additionally, you can customize the HTTP
 POST body. 
 
 Release History
 ----------------
+
+2.0.0
+-----
+Check these before upgrading:
+
+* Requires Splunk 10.4 or later. The credentials page now loads through the page template Splunk ships from 10.4, replacing the app's own Mako template, which 10.4 deprecates. On Splunk 9.x through 10.3, stay on 1.3.0.
+* An OAuth credential with an ``http://`` token URL now fails every delivery that uses it, and nothing is sent. Change the token URL to ``https://`` first.
+* The OAuth token request now goes through the proxy in ``better_webhooks.conf``, as the webhook does. If your token endpoint is internal and the proxy can't reach it, OAuth deliveries fail with "Failed to obtain OAuth token". The proxy setting has no exclusion list; to send the token request directly, set the proxy in Splunk's environment instead (see :ref:`proxy_exclude`).
+* A webhook receiver that answers with a redirect (301, 302, 303, 307 or 308) now fails the alert, and the log says so. Set the alert's URL to the address it redirects to.
+* The alert action now gives up after 10 seconds trying to connect or 60 seconds waiting for a reply, and the OAuth token request uses the same limits (it was 300 seconds).
+* A webhook, proxy or OAuth token URL that won't parse now fails the alert before any request uses it. Percent-encode a raw ``#``, ``/``, ``?``, ``\`` or ``@`` in a user name or password (``%23``, ``%2F``, ``%3F``, ``%5C``, ``%40``), and a ``[`` or ``]`` in the password of a proxy URL with no scheme (``%5B``, ``%5D``). A URL with a user name or password and a raw ``@`` in its path or query fails too, as does an ``@`` after a ``#``. Teams webhooks (an ``@`` in the path, no user name) are unaffected.
+* The log no longer holds the response body (previously at INFO) or the request body (previously at DEBUG); it holds the HTTP status and response size. URLs are logged by host alone (``host=hooks.slack.com``), so a search on ``url=`` in ``_internal`` no longer matches. Credential secrets and a URL's path, query string and password are replaced with ``[REDACTED]`` in error messages.
+
+New:
+
+* An alert can send up to three headers of its own, in the Header 1 to Header 3 rows, and values may use tokens such as ``$result.host$``.
+* An alert can use a second stored credential, for receivers that need two, such as an OAuth bearer token plus an API key in a custom header.
+* A "Flatten multivalue fields" checkbox sends each multivalue field in ``$full_result$`` as one string joined with ``", "`` instead of a JSON list, for receivers that reject a list. It's off by default.
+* The header rows, second credential and flatten checkbox are empty or off by default, so an alert that doesn't use them sends what it sent before.
+
+Fixed:
+
+* The credentials page loads right after the app is installed, with no restart. It no longer fails with "Splunk has failed to locate the template", which a fresh install could show until Splunk restarted, on each search head cluster member too.
+* The credential dialogs report failures. A failed edit or delete keeps the dialog open and shows Splunk's error, instead of closing as though it worked, and the page shows an error when it can't load credentials instead of "No credentials found".
+* A credential dialog taller than the window scrolls.
+* Editing a credential stored in another app with App sharing now saves.
+* The credentials page uses ``@splunk/react-ui`` 5, and its script is minified (8.4 MB to 1.25 MB).
+
+Known issue:
+
+* A credential stored in another app with App or Private sharing is offered in an alert's credential list, but the alert action looks credentials up only in Better Webhooks, so an alert using one can fail with "Error grabbing credential". Store a credential that alerts use in Better Webhooks, or give it Global sharing. A Private credential doesn't appear on the credentials page.
 
 1.3.0
 -----
