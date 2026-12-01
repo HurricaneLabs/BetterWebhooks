@@ -30,6 +30,7 @@ New:
 
 Fixed:
 
+* The credentials page loads right after the app is installed, with no restart. It no longer fails with "Splunk has failed to locate the template", which a fresh install could show until Splunk restarted, on each search head cluster member too.
 * The credential dialogs report failures. A failed edit or delete keeps the dialog open and shows Splunk's error, instead of closing as though it worked, and the page shows an error when it can't load credentials instead of "No credentials found".
 * A credential dialog taller than the window scrolls.
 * Editing a credential stored in another app with App sharing now saves.
