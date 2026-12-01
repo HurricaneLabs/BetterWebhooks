@@ -260,7 +260,8 @@ def credential_auth(
         # An unknown hash function or digest type
         except ValueError:
             logger.error(
-                "Failed to compute HMAC signature, cannot send webhook. {}",
+                "Failed to compute HMAC signature for credential {}, cannot send webhook. {}",
+                credential_name,
                 traceback.format_exc(),
             )
             sys.exit(2)
@@ -290,7 +291,11 @@ def credential_auth(
             sys.exit(2)
         return headers, auth
     else:
-        logger.error("Unknown credential type: {}", credential["type"])
+        logger.error(
+            "Unknown credential type {} for credential {}",
+            credential["type"],
+            credential_name,
+        )
         sys.exit(2)
 
 

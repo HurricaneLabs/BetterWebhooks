@@ -343,6 +343,33 @@ def test_two_credentials_setting_one_header_refuse_the_alert_unsent(
 
 
 @responses.activate
+@pytest.mark.parametrize(
+    ("broken", "message"),
+    [
+        (
+            {**CREDENTIALS["hmac"], "hmac_hash_function": "md5"},
+            "Failed to compute HMAC signature for credential two",
+        ),
+        ({"type": "bogus"}, "Unknown credential type bogus for credential two"),
+    ],
+)
+def test_a_second_credential_that_cannot_be_used_is_named_in_the_log(
+    run_alert: Callable, broken: dict, message: str
+) -> None:
+    """With two credentials, the log says which one to fix."""
+    responses.post(WEBHOOK_URL, body="ok")
+
+    run = run_alert(
+        alert_settings(credential="better_webhooks:one:", credential_2="two"),
+        credentials={"one": CREDENTIALS["header"], "two": broken},
+    )
+
+    assert run.exit_code == 2
+    assert len(responses.calls) == 0
+    assert message in run.log
+
+
+@responses.activate
 def test_a_second_credential_setting_authorization_beside_url_user_info_is_refused(
     run_alert: Callable,
 ) -> None:
