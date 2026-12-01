@@ -76,6 +76,31 @@ def get_credential(name: str, session_key: str):
     return json.loads(credential)
 
 
+def flag_on(value: object) -> bool:
+    """Read an alert setting as a Splunk boolean: a true word is on, anything else off.
+
+    Not splunk.util.normalizeBoolean: it hands back a word it doesn't know as is,
+    and any non-empty string, "0" included, then counts as on.
+    """
+    return str(value).strip().lower() in ("1", "true", "t", "yes", "y", "on")
+
+
+def flatten_multivalue(result: object) -> object:
+    """Join every list in a search result into one ", "-separated string.
+
+    One-element lists too, so a field's type doesn't depend on how many values it
+    had. Anything that isn't a dict (a missing result) comes back unchanged.
+    """
+    if not isinstance(result, dict):
+        return result
+    return {
+        key: ", ".join(str(item) for item in value)
+        if isinstance(value, list)
+        else value
+        for key, value in result.items()
+    }
+
+
 def send_webhook_request(
     url: str,
     body: bytes,
@@ -387,6 +412,9 @@ if __name__ == "__main__":
         owner = settings.get("owner")
         results_link = settings.get("results_link")
         result = settings.get("result")
+        # Opt-in: off, a multivalue field stays a JSON list, as before 2.0.0
+        if flag_on(settings["configuration"].get("flatten_mv")):
+            result = flatten_multivalue(result)
 
         if body_format.strip() == "$none$":
             body = ""

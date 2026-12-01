@@ -5,8 +5,8 @@ Alert Action
 
 The "Better Webhook" alert action has these parameters: the URL that the
 webhook will POST to, an optional credential (see :doc:`credentials`), an
-optional second credential, the POST body format, an optional failure pattern,
-and up to three headers of its own.
+optional second credential, the POST body format, whether to flatten multivalue
+fields, an optional failure pattern, and up to three headers of its own.
 
 Body Format
 ------------
@@ -64,6 +64,24 @@ The following tokens are available for use in the POST body format:
 * ``$$results_link$$`` - A link to the search results
 * ``$$full_result$$`` - The complete search results
 * ``$$none$$`` - Special token that sends an empty POST body with no automatic Content-Type header, so the request carries one only if a header row or a credential sets it. With any other body, the automatic ``application/json`` replaces a credential's Content-Type, and a header row can still replace the automatic one.
+
+Flatten Multivalue Fields
+--------------------------
+
+``$$full_result$$`` sends a multivalue field as a JSON list, like
+``"f": ["a", "b"]``. Some receivers reject a list, such as a Jira Service
+Management description field. Tick **Flatten multivalue fields** and each list
+is sent as one string instead, its values joined with ``", "``: ``"f": "a, b"``.
+A field whose single value Splunk sends as a list is joined too.
+
+It's off by default, so an existing alert sends what it sent before. It changes
+only ``$$full_result$$``: Splunk's own ``$result.<field>$`` tokens are filled in
+before the alert action runs. In SPL, the parameter is ``param.flatten_mv``,
+read as a Splunk boolean: ``1``, ``true``, ``t``, ``yes``, ``y`` or ``on`` turns
+it on, and any other value leaves it off.
+
+On a version without the setting, join the field in the search instead:
+``| eval f=mvjoin(f, ", ")``.
 
 Failure Pattern
 ----------------

@@ -55,6 +55,26 @@
         </div>
     </div>
     <div class="control-group">
+        <div class="controls">
+            <label class="checkbox" for="flatten_mv">
+                <input
+                    type="checkbox"
+                    name="action.better_webhook.param.flatten_mv"
+                    id="flatten_mv"
+                    value="1"
+                />
+                Flatten multivalue fields
+            </label>
+            <span
+                class="help-block"
+                style="display: block; position: static; width: auto; margin-left: 0"
+            >
+                Send each multivalue field in $$full_result$$ as one value, joined with
+                ", ", instead of a list. For receivers that reject a list.
+            </span>
+        </div>
+    </div>
+    <div class="control-group">
         <label class="control-label" for="body_failure_regex">Failure Pattern</label>
 
         <div class="controls">
