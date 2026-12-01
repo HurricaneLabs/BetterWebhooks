@@ -40,8 +40,11 @@ def parse_extra_params(text: str) -> list[tuple[str, str]]:
         pairs = parse_qsl(text, keep_blank_values=True, strict_parsing=True)
     except ValueError:
         pairs = None
-    # Raised here, not from the except: Python's own error quotes the field
-    if pairs is None or any(not name or not value for name, value in pairs):
+    # Raised here, not from the except: Python's own error quotes the field. No real
+    # parameter name holds whitespace, and " scope" would slip past the reserved check
+    if pairs is None or any(
+        not name or not value or any(c.isspace() for c in name) for name, value in pairs
+    ):
         raise ValueError(
             "OAuth extra token parameters won't parse: write them as name=value pairs "
             "joined by &, percent-encoding any & or = inside a value"
