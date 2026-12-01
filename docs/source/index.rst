@@ -25,8 +25,9 @@ New:
 
 * An alert can send up to three headers of its own, in the Header 1 to Header 3 rows, and values may use tokens such as ``$result.host$``.
 * An alert can use a second stored credential, for receivers that need two, such as an OAuth bearer token plus an API key in a custom header.
+* An OAuth credential can send extra parameters with its token request, such as the ``audience`` Auth0 requires or the ``resource`` Azure AD v1 requires.
 * A "Flatten multivalue fields" checkbox sends each multivalue field in ``$full_result$`` as one string joined with ``", "`` instead of a JSON list, for receivers that reject a list. It's off by default.
-* The header rows, second credential and flatten checkbox are empty or off by default, so an alert that doesn't use them sends what it sent before.
+* The header rows, second credential, flatten checkbox and extra token parameters are empty or off by default, so an alert or credential that doesn't use them sends what it sent before.
 
 Fixed:
 

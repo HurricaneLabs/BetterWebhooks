@@ -39,6 +39,7 @@ function NewCredentialModal(props) {
         oauth_client_secret: '',
         oauth_token_url: '',
         oauth_scope: '',
+        oauth_extra_params: '',
     });
     const [advanced, setAdvanced] = useState(false);
     const [apps, setApps] = useState([]);

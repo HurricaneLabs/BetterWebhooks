@@ -189,3 +189,65 @@ describe('EditCredentialModal', () => {
         expect(within(reopened).getByRole('textbox', { name: 'Username' })).toHaveValue('user');
     });
 });
+
+describe('OAuth extra token parameters', () => {
+    const oauth = {
+        name: 'idp',
+        type: 'oauth',
+        oauth_client_id: 'client',
+        oauth_client_secret: 'secret',
+        oauth_token_url: 'https://idp.example/token',
+        oauth_scope: 'read',
+        oauth_extra_params: 'audience=api',
+    };
+
+    // Edits the stored credential through the Edit dialog and returns what was saved.
+    async function editAndSave(stored, label, value) {
+        splunkd = fakeSplunkd([stored]);
+        global.fetch = splunkd.fetch;
+        const { dialog } = await openModal(
+            () => (
+                <EditCredentialModal
+                    name={stored.name}
+                    app="BetterWebhooks"
+                    type={stored.type}
+                    cred={stored}
+                    setLoaded={() => {}}
+                />
+            ),
+            'Edit'
+        );
+        // A field's name ends with its tooltip text, so match the start
+        const field = within(dialog).getByLabelText(new RegExp(`^${label}`));
+        fireEvent.change(field, { target: { value } });
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Submit' }));
+        await waitForElementToBeRemoved(() => screen.queryByRole('dialog'));
+        const save = splunkd.requests.find(({ method }) => method === 'POST');
+        return JSON.parse(new URLSearchParams(save.body).get('password'));
+    }
+
+    // Each change handler rebuilds the credential field by field, so one that leaves
+    // the new field out would wipe it whenever another field is edited.
+    it.each(['Credential ID', 'Credential secret', 'Token URL', 'Scope'])(
+        'keeps them when %s is edited',
+        async (label) => {
+            const saved = await editAndSave(oauth, label, 'changed');
+            expect(saved.oauth_extra_params).toBe('audience=api');
+        }
+    );
+
+    it('saves an edit to them', async () => {
+        const saved = await editAndSave(oauth, 'Extra token parameters', 'resource=xyz');
+        expect(saved).toMatchObject({ oauth_scope: 'read', oauth_extra_params: 'resource=xyz' });
+    });
+
+    // A credential saved before 2.0.0 has no such field.
+    it('adds them to a credential saved without them, without a React warning', async () => {
+        const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
+        const { oauth_extra_params: _, ...older } = oauth;
+        const saved = await editAndSave(older, 'Extra token parameters', 'audience=api');
+        expect(saved.oauth_extra_params).toBe('audience=api');
+        expect(errors.mock.calls.flat().join(' ')).not.toMatch(/uncontrolled|controlled/);
+        errors.mockRestore();
+    });
+});

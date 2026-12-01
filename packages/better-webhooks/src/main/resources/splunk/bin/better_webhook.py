@@ -297,6 +297,8 @@ def credential_auth(
         oauth_client_secret = credential.get("oauth_client_secret")
         oauth_token_url = credential.get("oauth_token_url", "").strip()
         oauth_scope = credential.get("oauth_scope", "").strip()
+        # A credential saved before 2.0.0 has no such field
+        oauth_extra_params = credential.get("oauth_extra_params") or ""
 
         try:
             headers = get_oauth_headers(
@@ -305,8 +307,10 @@ def credential_auth(
                 token_url=oauth_token_url,
                 scope=oauth_scope,
                 proxy=proxy,
+                extra_params=oauth_extra_params,
             )
-        # ValueError: the token or proxy URL won't parse, or the token URL isn't HTTPS
+        # ValueError: the token or proxy URL won't parse, the token URL isn't HTTPS,
+        # or the extra token parameters won't parse or set a reserved name
         except (OAuthTokenError, ValueError):
             logger.error(
                 "Failed to obtain OAuth token for credential {}, cannot send webhook. {}",
