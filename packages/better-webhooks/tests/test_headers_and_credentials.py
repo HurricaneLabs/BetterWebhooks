@@ -40,7 +40,10 @@ def alert_settings(
     credential_2: str | None = None,
     body_format: str = '{"search": $search_name$}',
 ) -> dict:
-    """Build the JSON payload Splunk passes an alert action, with ``rows`` as its header rows."""
+    """Build the JSON payload Splunk passes an alert action, with ``rows`` as its header rows.
+
+    ``body_format`` is the alert's body template; ``"$none$"`` sends no body.
+    """
     configuration = {
         "url": url,
         "body_format": body_format,
