@@ -37,7 +37,7 @@ def parse_extra_params(text: str) -> list[tuple[str, str]]:
     if not text:
         return []
     try:
-        # errors="strict": a broken %-escape fails instead of sending U+FFFD
+        # errors="strict": an escape that decodes to invalid UTF-8 fails instead of sending U+FFFD
         pairs = parse_qsl(
             text, keep_blank_values=True, strict_parsing=True, errors="strict"
         )

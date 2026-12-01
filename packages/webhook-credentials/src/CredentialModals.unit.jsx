@@ -241,7 +241,7 @@ describe('OAuth extra token parameters', () => {
         expect(saved).toMatchObject({ oauth_scope: 'read', oauth_extra_params: 'resource=xyz' });
     });
 
-    // A credential saved before 2.0.0 has no such field.
+    // A credential saved before this field existed has no such key.
     it('adds them to a credential saved without them, without a React warning', async () => {
         const errors = jest.spyOn(console, 'error').mockImplementation(() => {});
         const { oauth_extra_params: _, ...older } = oauth;

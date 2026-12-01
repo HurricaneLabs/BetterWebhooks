@@ -342,7 +342,7 @@ function OAuthForm(props) {
                 help="e.g. audience=https://api.example.com"
             >
                 <Text
-                    // A credential saved before 2.0.0 has no such field
+                    // A credential saved before this field existed has no such key
                     value={props.cred.oauth_extra_params || ''}
                     autoComplete="off"
                     canClear

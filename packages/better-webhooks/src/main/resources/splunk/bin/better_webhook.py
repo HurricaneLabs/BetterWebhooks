@@ -297,7 +297,7 @@ def credential_auth(
         oauth_client_secret = credential.get("oauth_client_secret")
         oauth_token_url = credential.get("oauth_token_url", "").strip()
         oauth_scope = credential.get("oauth_scope", "").strip()
-        # A credential saved before 2.0.0 has no such field
+        # A credential saved before this field existed has no such key
         oauth_extra_params = credential.get("oauth_extra_params") or ""
 
         try:

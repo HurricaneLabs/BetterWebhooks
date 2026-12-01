@@ -57,7 +57,7 @@ def test_a_repeated_parameter_is_sent_each_time() -> None:
 def test_no_extra_parameters_leaves_the_request_as_it_was(
     empty: str, scope: str
 ) -> None:
-    """An empty field sends exactly what 2.0.0 sent before the field existed."""
+    """An empty field sends exactly what was sent before the field existed."""
     expected = "grant_type=client_credentials" + (f"&scope={scope}" if scope else "")
 
     assert token_body(empty, scope=scope) == expected
