@@ -3,7 +3,7 @@ Better Webhooks
 
 **Better Webhooks** is a Splunk app that implements a more-fully-featured alert action
 for sending Webhooks. With it, you can authenticate your Webhooks (with either HTTP
-basic auth, a custom HTTP header, or HMAC). Additionally, you can customize the HTTP
+basic auth, a custom HTTP header, HMAC, or an OAuth client credentials token). Additionally, you can customize the HTTP
 POST body. 
 
 Release History
@@ -35,6 +35,10 @@ Fixed:
 * A credential dialog taller than the window scrolls.
 * Editing a credential stored in another app with App sharing now saves.
 * The credentials page uses ``@splunk/react-ui`` 5, and its script is minified (8.4 MB to 1.25 MB).
+
+Known issue:
+
+* A credential stored in another app with App or Private sharing is offered in an alert's credential list, but the alert action looks credentials up only in Better Webhooks, so an alert using one can fail with "Error grabbing credential". Store a credential that alerts use in Better Webhooks, or give it Global sharing. A Private credential doesn't appear on the credentials page.
 
 1.3.0
 -----
