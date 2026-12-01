@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Callable
+from urllib.parse import parse_qs
 
 import pytest
 import responses
@@ -546,3 +547,40 @@ def test_a_header_credentials_content_type_beats_a_second_oauth_credentials_defa
         "text/plain",
         "Bearer tok-1",
     )
+
+
+@responses.activate
+@pytest.mark.parametrize(
+    ("kind", "field"),
+    [
+        ("header", "header_name"),
+        ("header", "header_value"),
+        ("hmac", "hmac_sig_header"),
+        ("hmac", "hmac_time_header"),
+        ("oauth", "oauth_token_url"),
+        ("oauth", "oauth_scope"),
+    ],
+)
+def test_whitespace_around_a_stored_credential_field_is_trimmed(
+    run_alert: Callable, kind: str, field: str
+) -> None:
+    """A stray space or newline pasted into the credential form doesn't reach the request."""
+    responses.post(TOKEN_URL, json={"access_token": "tok-1"})
+    responses.post(WEBHOOK_URL, body="ok")
+    stored = {**CREDENTIALS[kind], "oauth_scope": "read"}
+    stored[field] = f"  {stored[field]} \n"
+
+    run = run_alert(alert_settings(credential="better_webhooks:padded:"), stored)
+
+    assert run.exit_code == 0, run.log
+    sent = responses.calls[-1].request
+    assert sent.url == WEBHOOK_URL
+    if kind == "header":
+        assert sent.headers["X-Api-Key"] == "key-1"
+    elif kind == "hmac":
+        assert {"X-Sig", "X-Time"} <= set(sent.headers)
+    else:
+        token_request = responses.calls[0].request
+        assert token_request.url == TOKEN_URL
+        assert parse_qs(token_request.body)["scope"] == ["read"]
+        assert sent.headers["Authorization"] == "Bearer tok-1"
