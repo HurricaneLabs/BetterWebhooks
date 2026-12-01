@@ -86,6 +86,13 @@ header's value.
    row, or pick a credential that doesn't set that header; the URL's user info
    sets ``Authorization`` too.
 
+``Header Authorization is set by both credential my_oauth and credential my_basic, so the webhook isn't sent``
+   The two credentials set the same header. Pick a second credential that sets
+   a different one.
+
+``Credential my_key is picked as both the first and second credential, so the webhook isn't sent``
+   Set the second credential to None, or to a different credential.
+
 .. _url_wont_parse:
 
 URLs that won't parse

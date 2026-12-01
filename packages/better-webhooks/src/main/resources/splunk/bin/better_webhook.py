@@ -210,6 +210,95 @@ def send_webhook_request(
     return False
 
 
+def credential_auth(
+    credential: dict, credential_name: str, body: bytes, proxy: str
+) -> tuple[dict, tuple | None]:
+    """Build the headers, and the requests auth, that one stored credential sends.
+
+    Exits the alert (status 2) when the credential can't be used: an unknown
+    type, an HMAC setting it can't sign with, or an OAuth token it can't get.
+
+    Args:
+        credential: The decoded credential from the credential store.
+        credential_name: Its name, as the alert passed it, for the log.
+        body: The request body, which an HMAC credential signs.
+        proxy: The conf proxy, which the OAuth token request goes through.
+
+    Returns:
+        The credential's headers, and a (username, password) tuple for basic
+        auth or None.
+    """
+    if credential["type"] == "basic":
+        auth = (credential.get("username"), credential.get("password"))
+        headers = {}
+        return headers, auth
+    elif credential["type"] == "header":
+        auth = None
+        headers = {
+            credential.get("header_name").strip(): credential.get(
+                "header_value"
+            ).strip()
+        }
+        return headers, auth
+    elif credential["type"] == "hmac":
+        auth = None
+        hmac_secret = credential.get("hmac_secret")
+        hmac_hash_function = credential.get("hmac_hash_function")
+        hmac_digest_type = credential.get("hmac_digest_type")
+        hmac_sig_header = credential.get("hmac_sig_header", "").strip()
+        hmac_time_header = credential.get("hmac_time_header", "").strip()
+
+        try:
+            headers = get_hmac_headers(
+                body=body,
+                hmac_secret=hmac_secret,
+                hmac_hash_function=hmac_hash_function,
+                hmac_digest_type=hmac_digest_type,
+                hmac_sig_header=hmac_sig_header,
+                hmac_time_header=hmac_time_header,
+            )
+        # An unknown hash function or digest type
+        except ValueError:
+            logger.error(
+                "Failed to compute HMAC signature for credential {}, cannot send webhook. {}",
+                credential_name,
+                traceback.format_exc(),
+            )
+            sys.exit(2)
+        return headers, auth
+    elif credential["type"] == "oauth":
+        auth = None
+        oauth_client_id = credential.get("oauth_client_id")
+        oauth_client_secret = credential.get("oauth_client_secret")
+        oauth_token_url = credential.get("oauth_token_url", "").strip()
+        oauth_scope = credential.get("oauth_scope", "").strip()
+
+        try:
+            headers = get_oauth_headers(
+                client_id=oauth_client_id,
+                client_secret=oauth_client_secret,
+                token_url=oauth_token_url,
+                scope=oauth_scope,
+                proxy=proxy,
+            )
+        # ValueError: the token or proxy URL won't parse, or the token URL isn't HTTPS
+        except (OAuthTokenError, ValueError):
+            logger.error(
+                "Failed to obtain OAuth token for credential {}, cannot send webhook. {}",
+                credential_name,
+                traceback.format_exc(),
+            )
+            sys.exit(2)
+        return headers, auth
+    else:
+        logger.error(
+            "Unknown credential type {} for credential {}",
+            credential["type"],
+            credential_name,
+        )
+        sys.exit(2)
+
+
 if __name__ == "__main__":
     if len(sys.argv) < 2 or sys.argv[1] != "--execute":
         logger.error("Unsupported execution mode (expected --execute flag)")
@@ -231,6 +320,20 @@ if __name__ == "__main__":
         credential_name = settings["configuration"].get("credential")
         if credential_name == "None":
             credential_name = None
+        credential_2_name = settings["configuration"].get("credential_2")
+        if credential_2_name == "None":
+            credential_2_name = None
+        if (
+            credential_name
+            and credential_2_name
+            and stored_name(credential_name) == stored_name(credential_2_name)
+        ):
+            logger.error(
+                "Credential {} is picked as both the first and second credential, "
+                "so the webhook isn't sent",
+                stored_name(credential_name),
+            )
+            sys.exit(2)
 
         if credential_name:
             credential = get_credential(credential_name, session_key=session_key)
@@ -238,6 +341,12 @@ if __name__ == "__main__":
                 register_secret(credential.get(field))
         else:
             credential = None
+        if credential_2_name:
+            credential_2 = get_credential(credential_2_name, session_key=session_key)
+            for field in SECRET_FIELDS:
+                register_secret(credential_2.get(field))
+        else:
+            credential_2 = None
 
         # Before any credential builds its headers, so a refused alert sends
         # nothing anywhere, not even an OAuth token request
@@ -259,6 +368,14 @@ if __name__ == "__main__":
                 Source(f"the alert's header {row.number}", (row.name,), new=True)
                 for row in header_rows
             ]
+            if credential_2_name and credential_2:
+                sources.append(
+                    Source(
+                        f"credential {stored_name(credential_2_name)}",
+                        credential_claims(credential_2),
+                        new=True,
+                    )
+                )
             check_clashes(sources)
         except HeaderError as exc:
             logger.error("{}", exc)
@@ -285,69 +402,30 @@ if __name__ == "__main__":
 
         body = body.encode()
 
-        if not credential:
-            auth = None
-            headers = {}
-        elif credential["type"] == "basic":
-            auth = (credential.get("username"), credential.get("password"))
-            headers = {}
-        elif credential["type"] == "header":
-            auth = None
-            headers = {
-                credential.get("header_name").strip(): credential.get(
-                    "header_value"
-                ).strip()
-            }
-        elif credential["type"] == "hmac":
-            auth = None
-            hmac_secret = credential.get("hmac_secret")
-            hmac_hash_function = credential.get("hmac_hash_function")
-            hmac_digest_type = credential.get("hmac_digest_type")
-            hmac_sig_header = credential.get("hmac_sig_header", "").strip()
-            hmac_time_header = credential.get("hmac_time_header", "").strip()
-
-            try:
-                headers = get_hmac_headers(
-                    body=body,
-                    hmac_secret=hmac_secret,
-                    hmac_hash_function=hmac_hash_function,
-                    hmac_digest_type=hmac_digest_type,
-                    hmac_sig_header=hmac_sig_header,
-                    hmac_time_header=hmac_time_header,
-                )
-            # An unknown hash function or digest type
-            except ValueError:
-                logger.error(
-                    "Failed to compute HMAC signature, cannot send webhook. {}",
-                    traceback.format_exc(),
-                )
-                sys.exit(2)
-        elif credential["type"] == "oauth":
-            auth = None
-            oauth_client_id = credential.get("oauth_client_id")
-            oauth_client_secret = credential.get("oauth_client_secret")
-            oauth_token_url = credential.get("oauth_token_url", "").strip()
-            oauth_scope = credential.get("oauth_scope", "").strip()
-
-            try:
-                headers = get_oauth_headers(
-                    client_id=oauth_client_id,
-                    client_secret=oauth_client_secret,
-                    token_url=oauth_token_url,
-                    scope=oauth_scope,
-                    proxy=proxy,
-                )
-            # ValueError: the token or proxy URL won't parse, or the token URL isn't HTTPS
-            except (OAuthTokenError, ValueError):
-                logger.error(
-                    "Failed to obtain OAuth token for credential {}, cannot send webhook. {}",
-                    credential_name,
-                    traceback.format_exc(),
-                )
-                sys.exit(2)
-        else:
-            logger.error("Unknown credential type: {}", credential["type"])
-            sys.exit(2)
+        headers: dict = {}
+        auth = None
+        for stored, name in (
+            (credential, credential_name),
+            (credential_2, credential_2_name),
+        ):
+            if name and stored:
+                stored_headers, stored_auth = credential_auth(stored, name, body, proxy)
+                for key, value in stored_headers.items():
+                    # OAuth's Accept and Content-Type are defaults (Tim, PR 1 triage K8):
+                    # an explicit header the other credential set wins
+                    if (
+                        stored["type"] == "oauth"
+                        and key in ("Accept", "Content-Type")
+                        and any(k.lower() == key.lower() for k in headers)
+                    ):
+                        continue
+                    # One spelling per header, so the automatic headers set at
+                    # send time replace this one whatever its case
+                    for existing in [k for k in headers if k.lower() == key.lower()]:
+                        del headers[existing]
+                    headers[key] = value
+                # Two credentials can't both set Authorization: check_clashes refused that
+                auth = auth or stored_auth
 
         user_agent = settings["configuration"].get("user_agent", "Splunk")
         # Keep the pattern verbatim — stripping would break regexes with

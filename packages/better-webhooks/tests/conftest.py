@@ -17,6 +17,7 @@ import types
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Callable
+from urllib.parse import unquote
 
 import pytest
 
@@ -137,14 +138,27 @@ def run_alert(
     """
 
     def run(
-        settings: dict, credential: dict | None = None, proxy: str = ""
+        settings: dict,
+        credential: dict | None = None,
+        proxy: str = "",
+        credentials: dict[str, dict] | None = None,
     ) -> AlertRun:
-        """Run the alert once with ``settings``, the stored ``credential`` and the conf ``proxy``."""
+        """Run the alert once with ``settings``, the stored ``credential`` and the conf ``proxy``.
+
+        ``credentials`` maps a stored name to what's stored under it, for an
+        alert that loads more than one; ``credential`` is served for any name.
+        """
 
         def simple_request(url: str, getargs: dict, sessionKey: str) -> tuple:
-            content = {
-                "entry": [{"content": {"clear_password": json.dumps(credential)}}]
-            }
+            stored = credential
+            if credentials is not None:
+                # .../storage/passwords/better_webhooks:<name>:
+                key = unquote(url.rsplit("/", 1)[1])
+                name = key.removeprefix("better_webhooks:").removesuffix(":")
+                if name not in credentials:
+                    return {"status": "404"}, ""
+                stored = credentials[name]
+            content = {"entry": [{"content": {"clear_password": json.dumps(stored)}}]}
             return {"status": "200"}, json.dumps(content)
 
         monkeypatch.setattr(sys.modules["splunk.rest"], "simpleRequest", simple_request)
