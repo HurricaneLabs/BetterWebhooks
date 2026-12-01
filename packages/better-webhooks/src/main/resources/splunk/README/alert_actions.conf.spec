@@ -9,6 +9,17 @@ param.url = <string>
 param.body_format = <string>
 * Format of JSON POST body. For a POST body identical to the stock Splunk Webhook action, leave this at the default value.
 
+param.flatten_mv = <boolean>
+* Whether $$full_result$$ sends each multivalue field as one string, its
+  values joined with ", ", instead of a JSON list. For receivers that reject a
+  list, such as a Jira Service Management description field.
+* A field with a single value in a list is joined too.
+* Only $$full_result$$ changes. Splunk's own $result.<field>$ tokens are
+  filled in before the alert action runs.
+* Read as a Splunk boolean: 1, true, t, yes, y or on (any case) is on; any
+  other value is off.
+* Defaults to empty (off).
+
 param.credential = <string>
 * The saved credential to use.
 
