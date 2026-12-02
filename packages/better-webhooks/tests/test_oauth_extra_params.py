@@ -106,7 +106,7 @@ def test_a_parameter_with_its_own_handling_is_refused_before_any_request(
 def test_a_malformed_value_is_refused_without_quoting_it(
     malformed: str, log_lines: list[str]
 ) -> None:
-    """Python's own parse error quotes the field, and the alert logs its traceback."""
+    """Python's own parse error quotes the field, so it must not ride along on ours."""
     responses.post(TOKEN_URL, json={"access_token": "tok"})
 
     with pytest.raises(ValueError, match="extra token parameters") as raised:
@@ -190,3 +190,18 @@ def test_an_alert_with_malformed_extra_parameters_fails_unsent(
     assert "extra token parameters" in run.log
     assert "my_oauth" in run.log
     assert VALUE_SECRET not in run.log
+
+
+@responses.activate
+def test_a_refused_extra_parameter_logs_one_plain_line(run_alert: Callable) -> None:
+    """Splunk logs each stderr line as its own event, so the reason shares the credential's line."""
+    responses.post(TOKEN_URL, json={"access_token": "tok"})
+
+    run = run_alert(alert_settings(), oauth_credential("scope=admin"))
+
+    assert run.exit_code == 2
+    assert "Traceback" not in run.log
+    assert any(
+        "my_oauth" in line and "can't set scope" in line
+        for line in run.log.splitlines()
+    ), run.log

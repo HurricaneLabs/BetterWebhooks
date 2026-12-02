@@ -31,7 +31,7 @@ def parse_extra_params(text: str) -> list[tuple[str, str]]:
 
     ``audience=https://api.example.com&resource=xyz`` gives two pairs, in order.
     Raises ValueError naming the problem but never a value: someone may paste a
-    secret into the field, and the alert action logs the traceback.
+    secret into the field, and the alert action logs the message.
     """
     text = text.strip()
     if not text:
@@ -54,7 +54,10 @@ def parse_extra_params(text: str) -> list[tuple[str, str]]:
         )
     for name, _ in pairs:
         if name.lower() in RESERVED_PARAMS:
-            raise ValueError(f"OAuth extra token parameters can't set {name.lower()}")
+            raise ValueError(
+                f"OAuth extra token parameters can't set {name.lower()} (BetterWebhooks "
+                "sets grant_type, scope, client_id and client_secret itself)"
+            )
     return pairs
 
 
