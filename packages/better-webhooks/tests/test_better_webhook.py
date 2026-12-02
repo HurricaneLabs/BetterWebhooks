@@ -387,7 +387,7 @@ def test_a_url_with_no_path_leaves_the_slashes_in_the_log_alone(
 def test_an_unreachable_token_url_stays_out_of_the_log(
     run_alert: Callable, closed_port: int
 ) -> None:
-    """The OAuth error chains requests' error, so the final traceback quotes the token URL too."""
+    """The token step logs requests' error whole, and that error quotes the token URL."""
     credential = {
         "type": "oauth",
         "oauth_client_id": "client",
@@ -429,7 +429,7 @@ def test_a_webhook_url_that_does_not_parse_fails_with_no_part_of_its_password_lo
 def test_a_token_url_that_does_not_parse_fails_with_no_part_of_its_password_logged(
     run_alert: Callable, cut: str
 ) -> None:
-    """The token step's traceback goes to the log whole, so its error must not quote the URL either."""
+    """The token step's error message goes to the log, so it must not quote the URL either."""
     credential = {
         "type": "oauth",
         "oauth_client_id": "client",

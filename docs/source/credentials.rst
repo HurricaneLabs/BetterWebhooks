@@ -101,6 +101,14 @@ client ID and secret go to the token URL as HTTP Basic auth.
   | It must be HTTPS. The client secret is sent to it, so the alert action refuses
   | an ``http://`` token URL and fails the delivery without sending anything.
 * **Scope**: The scope to request, if the token endpoint needs one. Otherwise leave it blank.
+* | **Extra token parameters**: Anything else the token endpoint needs, written as
+  | ``name=value`` pairs joined by ``&``: for example
+  | :code:`audience=https://api.example.com` for Auth0, or
+  | :code:`resource=<application ID URI>` for Azure AD v1. Percent-encode an ``&``,
+  | ``=``, ``+`` or ``%`` inside a value (``%26``, ``%3D``, ``%2B``, ``%25``). It can't
+  | set ``grant_type``, ``scope``, ``client_id`` or ``client_secret``. One that won't
+  | parse, or that sets one of those, fails the delivery without sending anything.
+  | Otherwise leave it blank.
 
 Two credentials on one alert
 -----------------------------

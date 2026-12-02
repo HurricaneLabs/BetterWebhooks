@@ -31,6 +31,27 @@ incoming webhooks, for one) the URL's path is the secret. The path, the query
 string and any ``user:password@`` are replaced with ``[REDACTED]`` when an error
 message quotes them.
 
+"Alert script returned error code"
+----------------------------------
+
+Splunk shows only the alert action's exit code, for example ``Error in
+'sendalert' command: Alert script returned error code 2``. The reason is the
+action's ``ERROR`` line: for a scheduled alert, in the searches above; for a
+``| sendalert`` you ran yourself, in the job's ``search.log`` (Job > Inspect Job).
+
+==== =================================================================
+Code Meaning
+==== =================================================================
+1    The alert's URL isn't ``https://``, or Splunk ran the script in an
+     unsupported mode.
+2    The alert was refused or the send failed: a setting or credential
+     the action won't use (see the sections below), a failed OAuth token
+     request, or a receiver that failed, timed out, redirected or
+     matched the body failure regex.
+3    An unexpected error, including a credential that couldn't be read
+     from Splunk. The log line holds the traceback.
+==== =================================================================
+
 Timeouts
 --------
 

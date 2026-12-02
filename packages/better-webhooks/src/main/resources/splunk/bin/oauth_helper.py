@@ -1,7 +1,7 @@
 import os
 import sys
 import traceback
-from urllib.parse import urlparse
+from urllib.parse import parse_qsl, urlparse
 
 import requests
 
@@ -17,8 +17,48 @@ from loguru import logger
 REQUEST_TIMEOUT = (10, 60)
 
 
+# The alert action sets the first two itself, and the client secret goes out as basic
+# auth, never in the body, so the last two can't be added either
+RESERVED_PARAMS = ("grant_type", "scope", "client_id", "client_secret")
+
+
 class OAuthTokenError(Exception):
     """The token endpoint couldn't be reached or didn't hand back a usable token."""
+
+
+def parse_extra_params(text: str) -> list[tuple[str, str]]:
+    """Read a credential's extra token parameters, written like a query string.
+
+    ``audience=https://api.example.com&resource=xyz`` gives two pairs, in order.
+    Raises ValueError naming the problem but never a value: someone may paste a
+    secret into the field, and the alert action logs the message.
+    """
+    text = text.strip()
+    if not text:
+        return []
+    try:
+        # errors="strict": an escape that decodes to invalid UTF-8 fails instead of sending U+FFFD
+        pairs = parse_qsl(
+            text, keep_blank_values=True, strict_parsing=True, errors="strict"
+        )
+    except ValueError:
+        pairs = None
+    # Raised here, not from the except: Python's own error quotes the field. No real
+    # parameter name holds whitespace, and " scope" would slip past the reserved check
+    if pairs is None or any(
+        not name or not value or any(c.isspace() for c in name) for name, value in pairs
+    ):
+        raise ValueError(
+            "OAuth extra token parameters won't parse: write them as name=value pairs "
+            "joined by &, percent-encoding any & or = inside a value"
+        )
+    for name, _ in pairs:
+        if name.lower() in RESERVED_PARAMS:
+            raise ValueError(
+                f"OAuth extra token parameters can't set {name.lower()} (BetterWebhooks "
+                "sets grant_type, scope, client_id and client_secret itself)"
+            )
+    return pairs
 
 
 def get_oauth_headers(
@@ -27,10 +67,12 @@ def get_oauth_headers(
     token_url: str,
     scope: str = "",
     proxy: str = "",
+    extra_params: str = "",
 ):
     """
     Request a client_credentials OAuth token and return headers for the bearer token.
-    Goes through ``proxy`` when one is set, like the webhook itself.
+    Goes through ``proxy`` when one is set, like the webhook itself, and adds
+    ``extra_params`` (see parse_extra_params) to the request body.
     Logs status and errors, naming the token URL by its host alone; raises on failure.
     """
     # Raised here, not from an except: a chained error would quote the URL
@@ -38,6 +80,7 @@ def get_oauth_headers(
         raise ValueError("OAuth token URL won't parse")
     if proxy and not url_parses(proxy, "proxy"):
         raise ValueError("Proxy URL won't parse")
+    extra = parse_extra_params(extra_params)
 
     # Its path, query or user:password@ can hold a key, and errors quote them
     register_url(token_url)
@@ -56,9 +99,11 @@ def get_oauth_headers(
         logger.error("OAuth token URL must use HTTPS, refusing scheme={!r}", scheme)
         raise ValueError("OAuth token URL must use HTTPS")
 
-    payload = {"grant_type": "client_credentials"}
+    # Pairs, not a dict, so a repeated extra parameter is sent each time
+    payload = [("grant_type", "client_credentials")]
     if scope:
-        payload["scope"] = scope
+        payload.append(("scope", scope))
+    payload += extra
 
     logger.debug(
         "Requesting OAuth token from host={} for client_id={} scope={}",

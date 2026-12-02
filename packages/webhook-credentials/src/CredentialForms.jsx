@@ -21,6 +21,7 @@ const credShape = PropTypes.shape({
     oauth_client_secret: PropTypes.string,
     oauth_token_url: PropTypes.string,
     oauth_scope: PropTypes.string,
+    oauth_extra_params: PropTypes.string,
 });
 
 const formPropTypes = {
@@ -239,6 +240,7 @@ function OAuthForm(props) {
             oauth_client_secret: props.cred.oauth_client_secret,
             oauth_token_url: props.cred.oauth_token_url,
             oauth_scope: props.cred.oauth_scope,
+            oauth_extra_params: props.cred.oauth_extra_params,
         };
         props.setCredential(credential);
     };
@@ -250,6 +252,7 @@ function OAuthForm(props) {
             oauth_client_secret: value,
             oauth_token_url: props.cred.oauth_token_url,
             oauth_scope: props.cred.oauth_scope,
+            oauth_extra_params: props.cred.oauth_extra_params,
         };
         props.setCredential(credential);
     };
@@ -261,6 +264,7 @@ function OAuthForm(props) {
             oauth_client_secret: props.cred.oauth_client_secret,
             oauth_token_url: value,
             oauth_scope: props.cred.oauth_scope,
+            oauth_extra_params: props.cred.oauth_extra_params,
         };
         props.setCredential(credential);
     };
@@ -272,6 +276,20 @@ function OAuthForm(props) {
             oauth_client_secret: props.cred.oauth_client_secret,
             oauth_token_url: props.cred.oauth_token_url,
             oauth_scope: event.target.value,
+            oauth_extra_params: props.cred.oauth_extra_params,
+        };
+        props.setCredential(credential);
+    };
+
+    // From the second argument, so the clear button, which isn't the input, empties it
+    const handleChangeExtraParams = (event, { value }) => {
+        const credential = {
+            type: 'oauth',
+            oauth_client_id: props.cred.oauth_client_id,
+            oauth_client_secret: props.cred.oauth_client_secret,
+            oauth_token_url: props.cred.oauth_token_url,
+            oauth_scope: props.cred.oauth_scope,
+            oauth_extra_params: value,
         };
         props.setCredential(credential);
     };
@@ -316,6 +334,19 @@ function OAuthForm(props) {
                     autoComplete="off"
                     canClear
                     onChange={handleChangeScope}
+                />
+            </ControlGroup>
+            <ControlGroup
+                label="Extra token parameters"
+                tooltip="Added to the token request, as name=value pairs joined by &"
+                help="e.g. audience=https://api.example.com"
+            >
+                <Text
+                    // A credential saved before this field existed has no such key
+                    value={props.cred.oauth_extra_params || ''}
+                    autoComplete="off"
+                    canClear
+                    onChange={handleChangeExtraParams}
                 />
             </ControlGroup>
         </>
