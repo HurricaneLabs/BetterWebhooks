@@ -310,10 +310,11 @@ def credential_auth(
                 extra_params=oauth_extra_params,
             )
         # ValueError: the token or proxy URL won't parse, the token URL isn't HTTPS,
-        # or the extra token parameters won't parse or set a reserved name.
-        # The message alone, no traceback: each is ours, and get_oauth_headers logs
-        # any detail (like a network error) itself. Splunk logs each stderr line as
-        # its own event, so a traceback would bury the reason several lines down
+        # or the extra token parameters won't parse or set a reserved name; also a
+        # UnicodeEncodeError from requests when the client ID or secret isn't Latin-1.
+        # The message alone, no traceback: get_oauth_headers logs any network error's
+        # detail itself, and Splunk logs each stderr line as its own event, so a
+        # traceback would bury the reason several lines down
         except (OAuthTokenError, ValueError) as exc:
             logger.error(
                 "Failed to obtain OAuth token for credential {}, cannot send webhook: {}",
