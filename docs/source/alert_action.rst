@@ -77,9 +77,10 @@ every row, use ``$$all_results$$``.
 All Result Rows
 ----------------
 
-``$$all_results$$`` sends every row of the search's results as a JSON array, one
-object per row, in the order the search returned them. Each object has the same
-fields, multivalue fields included, as ``$$full_result$$`` has for the first row:
+Since version 2.1.0, ``$$all_results$$`` sends every row of the search's
+results as a JSON array, one object per row, in the order the search returned
+them. Each object has the same fields, multivalue fields included, as
+``$$full_result$$`` has for the first row:
 
 .. code-block::
 
