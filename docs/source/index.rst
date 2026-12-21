@@ -9,6 +9,22 @@ POST body.
 Release History
 ----------------
 
+2.1.0
+-----
+New:
+
+* A ``$$all_results$$`` body token sends every result row as a JSON array, one object per row, with multivalue fields as lists. "Flatten multivalue fields" applies to every row. Type it with two ``$`` on each side, as the other body tokens. See :doc:`alert_action`.
+* Each alert has a Max rows setting for ``$$all_results$$``, 1000 when left empty. A search that returns more rows sends nothing and fails the alert; it never sends part of the results. Splunk itself doesn't limit how many rows an alert action gets.
+* An alert that doesn't use ``$$all_results$$`` sends what it sent before; the results file is read only when the body uses the token. The known issue below is the exception.
+
+Fixed:
+
+* The docs said ``$$full_result$$`` holds the complete search results. It holds the first result row, as it always has; use ``$$all_results$$`` for every row.
+
+Known issue:
+
+* Splunk fills in ``$result.<field>$`` before the alert action runs, so a result value holding the text ``$all_results$`` is read as the token. An alert whose body uses ``$result.<field>$`` then reads the results file, and over Max rows it fails with "The search returned more than 1000 rows" instead of sending.
+
 2.0.0
 -----
 Check these before upgrading:
