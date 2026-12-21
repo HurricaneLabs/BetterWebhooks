@@ -70,8 +70,9 @@ Only the First Result Row
 
 ``$$full_result$$`` holds one row: the first result of the search, the same row
 Splunk's stock webhook alert action sends. The other rows aren't sent. To get
-more than one row to the receiver, combine them into the first row in the
-search, for example ``| stats values(host) as hosts count``.
+data from more than one row to the receiver, summarize it into the first row in
+the search, for example ``| stats values(host) as hosts count``. The receiver
+gets the summary, not the rows.
 
 Flatten Multivalue Fields
 --------------------------
