@@ -69,8 +69,29 @@
                 class="help-block"
                 style="display: block; position: static; width: auto; margin-left: 0"
             >
-                Send each multivalue field in $$full_result$$ as one value, joined with
-                ", ", instead of a list. For receivers that reject a list.
+                Send each multivalue field in $$full_result$$ and $$all_results$$ as one
+                value, joined with ", ", instead of a list. For receivers that reject a
+                list.
+            </span>
+        </div>
+    </div>
+    <div class="control-group">
+        <label class="control-label" for="all_results_max_rows">Max Rows</label>
+
+        <div class="controls">
+            <input
+                type="text"
+                class="input-mini"
+                name="action.better_webhook.param.all_results_max_rows"
+                id="all_results_max_rows"
+                placeholder="1000"
+            />
+            <span
+                class="help-block"
+                style="display: block; position: static; width: auto; margin-left: 0"
+            >
+                The most rows $$all_results$$ sends; 1000 when empty. A search that
+                returns more fails the alert and sends nothing.
             </span>
         </div>
     </div>

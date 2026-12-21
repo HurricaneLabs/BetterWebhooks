@@ -6,7 +6,8 @@ Alert Action
 The "Better Webhook" alert action has these parameters: the URL that the
 webhook will POST to, an optional credential (see :doc:`credentials`), an
 optional second credential, the POST body format, whether to flatten multivalue
-fields, an optional failure pattern, and up to three headers of its own.
+fields, the most rows ``$$all_results$$`` sends, an optional failure pattern,
+and up to three headers of its own.
 
 Body Format
 ------------
@@ -63,28 +64,56 @@ The following tokens are available for use in the POST body format:
 * ``$$owner$$`` - The owner of the search
 * ``$$results_link$$`` - A link to the search results
 * ``$$full_result$$`` - The first result row, as a JSON object (see below)
+* ``$$all_results$$`` - Every result row, as a JSON array of objects, up to the alert's Max rows (see below)
 * ``$$none$$`` - Special token that sends an empty POST body with no automatic Content-Type header, so the request carries one only if a header row or a credential sets it. With any other body, the automatic ``application/json`` replaces a credential's Content-Type, and a header row can still replace the automatic one.
 
 Only the First Result Row
 --------------------------
 
 ``$$full_result$$`` holds one row: the first result of the search, the same row
-Splunk's stock webhook alert action sends. The other rows aren't sent. To get
-data from more than one row to the receiver, summarize it into the first row in
-the search, for example ``| stats values(host) as hosts count``. The receiver
-gets the summary, not the rows.
+Splunk's stock webhook alert action sends. The other rows aren't sent. To send
+every row, use ``$$all_results$$``.
+
+All Result Rows
+----------------
+
+``$$all_results$$`` sends every row of the search's results as a JSON array, one
+object per row, in the order the search returned them. Each object has the same
+fields, multivalue fields included, as ``$$full_result$$`` has for the first row:
+
+.. code-block::
+
+   {
+      "search_name": $$search_name$$,
+      "results": $$all_results$$
+   }
+
+A search with no results sends ``[]``. When the alert triggers once per result,
+each run sends an array of one row.
+
+Splunk itself doesn't limit how many rows an alert action gets, so the alert's
+**Max rows** setting does. It's 1000 when left empty. A search that returns more
+rows than that sends nothing and fails the alert, with "The search returned
+more than 1000 rows" in the log: the receiver never gets part of a result set.
+Raise Max rows, or narrow the search. Every row goes into one POST body, so a
+large result set means a large request, and some receivers limit its size. In
+SPL, the parameter is ``param.all_results_max_rows``; a value that isn't a whole
+number of at least 1 fails the alert.
+
+The results file is read only when the body format uses ``$$all_results$$``, so
+an alert that doesn't use it sends what it sent before.
 
 Flatten Multivalue Fields
 --------------------------
 
-``$$full_result$$`` sends a multivalue field as a JSON list, like
+``$$full_result$$`` and ``$$all_results$$`` send a multivalue field as a JSON list, like
 ``"f": ["a", "b"]``. Some receivers reject a list, such as a Jira Service
 Management description field. Tick **Flatten multivalue fields** and each list
 is sent as one string instead, its values joined with ``", "``: ``"f": "a, b"``.
 A field whose single value Splunk sends as a list is joined too.
 
 It's off by default, so an existing alert sends what it sent before. It changes
-only ``$$full_result$$``: Splunk's own ``$result.<field>$`` tokens are filled in
+only ``$$full_result$$`` and every row of ``$$all_results$$``: Splunk's own ``$result.<field>$`` tokens are filled in
 before the alert action runs. In SPL, the parameter is ``param.flatten_mv``,
 read as a Splunk boolean: ``1``, ``true``, ``t``, ``yes``, ``y`` or ``on`` turns
 it on, and any other value leaves it off.

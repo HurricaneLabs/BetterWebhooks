@@ -114,6 +114,28 @@ header's value.
 ``Credential my_key is picked as both the first and second credential, so the webhook isn't sent``
    Set the second credential to None, or to a different credential.
 
+All result rows that stop an alert
+-----------------------------------
+
+These errors come from an alert whose body format uses ``$all_results$``. They
+stop the alert before anything is sent, and none of them quotes a value from the
+search results.
+
+``The search returned more than 1000 rows, the alert's Max rows for $all_results$, so the webhook isn't sent: raise Max rows or narrow the search``
+   Splunk doesn't limit the rows an alert action gets, so the alert's Max rows
+   setting does. Raise it, or change the search to return fewer rows.
+
+``Max rows for $all_results$ must be a whole number of at least 1, so the webhook isn't sent``
+   Set Max rows to a number such as ``5000``, or clear it to use 1000.
+
+``Splunk passed no results file for $all_results$, so the webhook isn't sent``, ``Can't read the results file (FileNotFoundError), so the webhook isn't sent``
+   The search's results file was missing when the alert ran. Run the search
+   again; if it keeps happening, please report it, with your Splunk version.
+
+``The results file isn't a CSV file Splunk wrote``, ``A multivalue column in the results file isn't in Splunk's format``, ``Row 3 of the results file doesn't match its header``
+   The file wasn't in the format Splunk writes. Please report it, with your
+   Splunk version.
+
 .. _url_wont_parse:
 
 URLs that won't parse

@@ -614,6 +614,10 @@ CONF_DEFAULTS_2_0 = {
 }
 
 
+# The $all_results$ row cap's empty default, which Splunk merges in the same way
+CONF_DEFAULTS_ALL_RESULTS = {**CONF_DEFAULTS_2_0, "all_results_max_rows": ""}
+
+
 def alert_settings(url: str, body_format: str, credential: str) -> dict:
     """Build the JSON payload Splunk passes an alert action on stdin."""
     return {
@@ -657,6 +661,7 @@ def on_the_wire(prepared: object) -> dict:
     [
         pytest.param({}, id="saved-before-2.0"),
         pytest.param(CONF_DEFAULTS_2_0, id="with-2.0-conf-defaults"),
+        pytest.param(CONF_DEFAULTS_ALL_RESULTS, id="with-all-results-conf-default"),
     ],
 )
 @pytest.mark.parametrize(
