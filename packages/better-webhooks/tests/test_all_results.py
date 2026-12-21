@@ -413,6 +413,23 @@ def test_a_row_that_does_not_match_the_header_fails_the_alert(
 @responses.activate
 @pytest.mark.parametrize(
     "content",
+    ["host,host\nweb01,web02\n", "host,n,host\n"],
+    ids=["with-rows", "header-only"],
+)
+def test_a_header_that_repeats_a_column_fails_the_alert(
+    run_alert: Callable, tmp_path: Path, content: str
+) -> None:
+    """A repeated column would keep only its last cell, so the file is refused."""
+    path = tmp_path / "r.csv.gz"
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
+        handle.write(content)
+
+    assert_refused(run_alert, alert_settings(str(path)), "repeats a column")
+
+
+@responses.activate
+@pytest.mark.parametrize(
+    "content",
     ['_raw\n"first\nsecond\n', 'n,m\n"1"x,2\n'],
     ids=["quote-never-closed", "text-after-closing-quote"],
 )

@@ -141,7 +141,7 @@ a value from the search results.
    search over it sends nothing, not fewer rows. The ``Sending POST request …
    with size=… bytes payload`` line before it gives the body's size.
 
-``The results file isn't UTF-8 text``, ``The results file isn't a CSV file Splunk wrote``, ``A multivalue column in the results file isn't in Splunk's format``, ``Row 3 of the results file doesn't match its header``
+``The results file isn't UTF-8 text``, ``The results file isn't a CSV file Splunk wrote``, ``A multivalue column in the results file isn't in Splunk's format``, ``The results file's header repeats a column``, ``Row 3 of the results file doesn't match its header``
    The file wasn't in the format Splunk writes. Please report it, with your
    Splunk version.
 

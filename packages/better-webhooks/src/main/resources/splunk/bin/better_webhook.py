@@ -195,6 +195,13 @@ def read_all_results(path: str, max_rows: int) -> list[dict]:
         with gzip.open(path, "rt", encoding="utf-8", newline="") as handle:
             # strict: without it, a quote never closed reads as a row, not an error
             reader = csv.DictReader(handle, strict=True)
+            # A repeated column keeps only its last cell, and the row check can't see it
+            header = reader.fieldnames or []
+            if len(set(header)) != len(header):
+                raise ResultsFileError(
+                    "The results file's header repeats a column, so the webhook "
+                    "isn't sent"
+                )
             for record in reader:
                 if len(rows) == max_rows:
                     raise ResultsFileError(
