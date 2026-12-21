@@ -117,7 +117,10 @@ BODY_TOKEN = re.compile(
 
 
 class ResultsFileError(Exception):
-    """The results file Splunk passed can't be read, so $all_results$ can't be sent."""
+    """The results file Splunk passed can't be used, so $all_results$ can't be sent.
+
+    It's missing, unreadable, malformed or holds more rows than the alert's cap.
+    """
 
 
 def read_max_rows(value: object) -> int:

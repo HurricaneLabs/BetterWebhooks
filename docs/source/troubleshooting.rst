@@ -129,8 +129,9 @@ a value from the search results.
    Set Max rows to a number such as ``5000``, or clear it to use 1000.
 
 ``Splunk passed no results file for $all_results$, so the webhook isn't sent``, ``Can't read the results file (FileNotFoundError), so the webhook isn't sent``
-   The search's results file was missing when the alert ran. Run the search
-   again; if it keeps happening, please report it, with your Splunk version.
+   The search's results file was missing or couldn't be read when the alert
+   ran. Run the search again; if it keeps happening, please report it, with your
+   Splunk version.
 
 ``Webhook receiver responded with HTTP status=413, response size=… bytes``
    The receiver refused the request as too large. Every ``$all_results$`` row
@@ -139,7 +140,7 @@ a value from the search results.
    the receiver needs. The ``Sending POST request … with size=… bytes payload``
    line before it gives the body's size.
 
-``The results file isn't a CSV file Splunk wrote``, ``A multivalue column in the results file isn't in Splunk's format``, ``Row 3 of the results file doesn't match its header``
+``The results file isn't UTF-8 text``, ``The results file isn't a CSV file Splunk wrote``, ``A multivalue column in the results file isn't in Splunk's format``, ``Row 3 of the results file doesn't match its header``
    The file wasn't in the format Splunk writes. Please report it, with your
    Splunk version.
 
