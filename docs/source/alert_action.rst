@@ -62,8 +62,17 @@ The following tokens are available for use in the POST body format:
 * ``$$app$$`` - The app name
 * ``$$owner$$`` - The owner of the search
 * ``$$results_link$$`` - A link to the search results
-* ``$$full_result$$`` - The complete search results
+* ``$$full_result$$`` - The first result row, as a JSON object (see below)
 * ``$$none$$`` - Special token that sends an empty POST body with no automatic Content-Type header, so the request carries one only if a header row or a credential sets it. With any other body, the automatic ``application/json`` replaces a credential's Content-Type, and a header row can still replace the automatic one.
+
+Only the First Result Row
+--------------------------
+
+``$$full_result$$`` holds one row: the first result of the search, the same row
+Splunk's stock webhook alert action sends. The other rows aren't sent. To get
+data from more than one row to the receiver, summarize it into the first row in
+the search, for example ``| stats values(host) as hosts count``. The receiver
+gets the summary, not the rows.
 
 Flatten Multivalue Fields
 --------------------------
