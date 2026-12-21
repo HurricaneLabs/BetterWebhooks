@@ -95,9 +95,15 @@ Splunk itself doesn't limit how many rows an alert action gets, so the alert's
 **Max rows** setting does. It's 1000 when left empty. A search that returns more
 rows than that sends nothing and fails the alert, with "The search returned
 more than 1000 rows" in the log: the receiver never gets part of a result set.
-Raise Max rows, or narrow the search. Every row goes into one POST body, so a
-large result set means a large request, and some receivers limit its size. In
-SPL, the parameter is ``param.all_results_max_rows``; a value that isn't a whole
+Raise Max rows, or narrow the search.
+
+Every row goes into one POST body, and some receivers limit its size. Each row
+carries every field the search returned, as ``""`` where that row has no value,
+so raw events add up fast: 800 events from ``index=_internal`` came to 11 MB.
+End the search with ``| table`` or ``| fields`` and the fields the receiver
+needs, for example ``| table _time host status``.
+
+In SPL, the parameter is ``param.all_results_max_rows``; a value that isn't a whole
 number of at least 1 fails the alert.
 
 The results file is read only when the body format uses ``$$all_results$$``, so
