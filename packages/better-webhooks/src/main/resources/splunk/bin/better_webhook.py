@@ -4,11 +4,14 @@ Lovingly adapted from the original "alert_webhook" app which ships with Splunk.
 
 from __future__ import annotations
 
+import csv
+import gzip
 import json
 import os
 import re
 import sys
 import traceback
+import zlib
 from collections.abc import Sequence
 from urllib.parse import quote, urlparse
 
@@ -99,6 +102,151 @@ def flatten_multivalue(result: object) -> object:
         else value
         for key, value in result.items()
     }
+
+
+# The cap on rows $all_results$ sends when the alert sets none. Splunk caps
+# nothing: on 10.4.1 a 12,000-row alert got every row in results_file, whatever
+# maxresults said (probed 2026-12-21).
+DEFAULT_ALL_RESULTS_MAX_ROWS = 1000
+
+# One pass over the body format for every token, so a value this script fills
+# in is never searched again: a $full_result$ row reading "$all_results$" stays
+# that text. Splunk fills $result.<field>$ before the script runs, so text from
+# there is still read as a token (1k5fzqb52za).
+BODY_TOKEN = re.compile(
+    r"\$(sid|search_name|app|owner|results_link|full_result|all_results)\$"
+)
+
+
+class ResultsFileError(Exception):
+    """The results file Splunk passed can't be used, so $all_results$ can't be sent.
+
+    It's missing, unreadable, malformed or holds more rows than the alert's cap.
+    """
+
+
+def read_max_rows(value: object) -> int:
+    """Read the alert's $all_results$ row cap: a positive whole number.
+
+    Unset or blank is the default. Anything else that isn't a positive whole
+    number raises ValueError, never a fallback to the default.
+    """
+    text = "" if value is None else str(value).strip()
+    if not text:
+        return DEFAULT_ALL_RESULTS_MAX_ROWS
+    if not text.isdecimal() or int(text) < 1:
+        # Not the value itself: a token in it could have filled in result data
+        raise ValueError(
+            "Max rows for $all_results$ must be a whole number of at least 1, "
+            "so the webhook isn't sent"
+        )
+    return int(text)
+
+
+def decode_multivalue(encoded: str) -> list[str]:
+    """Decode a results file's __mv_ column: $a$;$b$, a literal $ written as $$.
+
+    Raises ValueError for anything Splunk couldn't have written.
+    """
+    values = []
+    i = 0
+    while True:
+        if i >= len(encoded) or encoded[i] != "$":
+            raise ValueError("a multivalue column holds a value outside $...$")
+        i += 1
+        value = []
+        while True:
+            if i >= len(encoded):
+                raise ValueError("a multivalue column ends inside a value")
+            if encoded[i] != "$":
+                value.append(encoded[i])
+                i += 1
+            elif encoded.startswith("$$", i):
+                value.append("$")
+                i += 2
+            else:
+                i += 1
+                break
+        values.append("".join(value))
+        if i == len(encoded):
+            return values
+        if encoded[i] != ";":
+            raise ValueError("a multivalue column holds text between two values")
+        i += 1
+
+
+def read_all_results(path: str, max_rows: int) -> list[dict]:
+    """Read every row of the gzipped CSV results file Splunk passes an alert action.
+
+    A field with a non-empty __mv_<field> column is a list of its values;
+    otherwise it's its own column's text, as in settings["result"]. Reads at most
+    max_rows + 1 rows.
+
+    Raises:
+        ResultsFileError: The file is missing, unreadable or malformed, or holds
+            more than max_rows rows. The message never quotes a value from it.
+    """
+    # Python refuses a field over 131072 characters by default, and a _raw or a
+    # stats values() field can be bigger
+    csv.field_size_limit(2**31 - 1)
+    rows = []
+    try:
+        # newline="": a multivalue field's own column holds its values on separate lines
+        with gzip.open(path, "rt", encoding="utf-8", newline="") as handle:
+            # strict: without it, a quote never closed reads as a row, not an error
+            reader = csv.DictReader(handle, strict=True)
+            # A repeated column keeps only its last cell, and the row check can't see it
+            header = reader.fieldnames or []
+            if len(set(header)) != len(header):
+                raise ResultsFileError(
+                    "The results file's header repeats a column, so the webhook "
+                    "isn't sent"
+                )
+            for record in reader:
+                if len(rows) == max_rows:
+                    raise ResultsFileError(
+                        f"The search returned more than {max_rows} rows, the alert's "
+                        "Max rows for $all_results$, so the webhook isn't sent: "
+                        "raise Max rows or narrow the search"
+                    )
+                # DictReader files extra cells under None and fills missing ones with None
+                if None in record or None in record.values():
+                    raise ResultsFileError(
+                        # Not reader.line_num: a multivalue field spans several lines
+                        f"Row {len(rows) + 1} of the results file doesn't match its "
+                        "header, so the webhook isn't sent"
+                    )
+                rows.append(
+                    {
+                        field: decode_multivalue(record[f"__mv_{field}"])
+                        if record.get(f"__mv_{field}")
+                        else value
+                        for field, value in record.items()
+                        if not field.startswith("__mv_")
+                    }
+                )
+    # No exception text from the decoder or csv: either could one day quote a value.
+    # UnicodeDecodeError first: it's a ValueError too
+    except UnicodeDecodeError:
+        raise ResultsFileError(
+            "The results file isn't UTF-8 text, so the webhook isn't sent"
+        ) from None
+    except ValueError:
+        raise ResultsFileError(
+            "A multivalue column in the results file isn't in Splunk's format, so the "
+            "webhook isn't sent"
+        ) from None
+    except csv.Error:
+        raise ResultsFileError(
+            "The results file isn't a CSV file Splunk wrote, so the webhook isn't sent"
+        ) from None
+    # OSError covers a missing file and gzip.BadGzipFile; EOFError a cut-short
+    # one; zlib.error one damaged partway through
+    except (OSError, EOFError, zlib.error) as exc:
+        raise ResultsFileError(
+            f"Can't read the results file ({type(exc).__name__}), so the webhook isn't sent"
+        ) from None
+    return rows
 
 
 def send_webhook_request(
@@ -421,19 +569,43 @@ if __name__ == "__main__":
         results_link = settings.get("results_link")
         result = settings.get("result")
         # Opt-in: off, a multivalue field stays a JSON list, as before 2.0.0
-        if flag_on(settings["configuration"].get("flatten_mv")):
+        flatten = flag_on(settings["configuration"].get("flatten_mv"))
+        if flatten:
             result = flatten_multivalue(result)
 
         if body_format.strip() == "$none$":
             body = ""
         else:
-            body = (
-                body_format.replace("$sid$", json.dumps(sid))
-                .replace("$search_name$", json.dumps(search_name))
-                .replace("$app$", json.dumps(app))
-                .replace("$owner$", json.dumps(owner))
-                .replace("$results_link$", json.dumps(results_link))
-                .replace("$full_result$", json.dumps(result))
+            values = {
+                "sid": sid,
+                "search_name": search_name,
+                "app": app,
+                "owner": owner,
+                "results_link": results_link,
+                "full_result": result,
+            }
+            # Only an alert that uses the token reads the file or its cap, so
+            # every other alert sends what it did before
+            if "$all_results$" in body_format:
+                try:
+                    max_rows = read_max_rows(
+                        settings["configuration"].get("all_results_max_rows")
+                    )
+                    results_file = settings.get("results_file")
+                    if not results_file:
+                        raise ResultsFileError(
+                            "Splunk passed no results file for $all_results$, so the webhook isn't sent"
+                        )
+                    rows = read_all_results(results_file, max_rows)
+                except (ValueError, ResultsFileError) as exc:
+                    logger.error("{}", exc)
+                    sys.exit(2)
+                values["all_results"] = (
+                    [flatten_multivalue(row) for row in rows] if flatten else rows
+                )
+                logger.info("Sending {} result rows in $all_results$", len(rows))
+            body = BODY_TOKEN.sub(
+                lambda match: json.dumps(values[match[1]]), body_format
             )
 
         body = body.encode()

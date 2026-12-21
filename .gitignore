@@ -17,6 +17,7 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+.hypothesis/
 docs/tstrawbridge
 
 # yarn owns dependencies here; an npm lockfile is always a stray

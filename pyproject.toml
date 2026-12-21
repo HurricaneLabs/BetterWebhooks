@@ -7,7 +7,7 @@ version = "0"
 requires-python = ">=3.9"
 
 [dependency-groups]
-dev = ["pytest", "requests", "responses"]
+dev = ["hypothesis", "pytest", "requests", "responses"]
 
 [tool.uv]
 package = false
