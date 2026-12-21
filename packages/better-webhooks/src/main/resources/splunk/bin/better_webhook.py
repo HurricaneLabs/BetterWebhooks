@@ -109,8 +109,10 @@ def flatten_multivalue(result: object) -> object:
 # maxresults said (probed 2026-12-21).
 DEFAULT_ALL_RESULTS_MAX_ROWS = 1000
 
-# One pass over the body format for every token, so a value already filled in
-# is never searched again: a result reading "$all_results$" stays that text.
+# One pass over the body format for every token, so a value this script fills
+# in is never searched again: a $full_result$ row reading "$all_results$" stays
+# that text. Splunk fills $result.<field>$ before the script runs, so text from
+# there is still read as a token (1k5fzqb52za).
 BODY_TOKEN = re.compile(
     r"\$(sid|search_name|app|owner|results_link|full_result|all_results)\$"
 )
