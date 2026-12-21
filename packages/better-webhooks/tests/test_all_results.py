@@ -411,6 +411,25 @@ def test_a_row_that_does_not_match_the_header_fails_the_alert(
 
 
 @responses.activate
+@pytest.mark.parametrize(
+    "content",
+    ['_raw\n"first\nsecond\n', 'n,m\n"1"x,2\n'],
+    ids=["quote-never-closed", "text-after-closing-quote"],
+)
+def test_a_results_file_with_broken_quoting_fails_the_alert(
+    run_alert: Callable, tmp_path: Path, content: str
+) -> None:
+    """Quoting Splunk couldn't have written is an error, not a row read as best it can."""
+    path = tmp_path / "r.csv.gz"
+    with gzip.open(path, "wt", encoding="utf-8", newline="") as handle:
+        handle.write(content)
+
+    assert_refused(
+        run_alert, alert_settings(str(path)), "isn't a CSV file Splunk wrote"
+    )
+
+
+@responses.activate
 def test_result_values_never_reach_the_log(run_alert: Callable, tmp_path: Path) -> None:
     """Neither a sent row nor a broken one is logged."""
     secret = "row-secret-4f1c"

@@ -193,7 +193,8 @@ def read_all_results(path: str, max_rows: int) -> list[dict]:
     try:
         # newline="": a multivalue field's own column holds its values on separate lines
         with gzip.open(path, "rt", encoding="utf-8", newline="") as handle:
-            reader = csv.DictReader(handle)
+            # strict: without it, a quote never closed reads as a row, not an error
+            reader = csv.DictReader(handle, strict=True)
             for record in reader:
                 if len(rows) == max_rows:
                     raise ResultsFileError(
