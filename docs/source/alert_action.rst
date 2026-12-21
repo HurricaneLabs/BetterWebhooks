@@ -100,8 +100,9 @@ Raise Max rows, or narrow the search.
 Every row goes into one POST body, and some receivers limit its size. Each row
 carries every field the search returned, as ``""`` where that row has no value,
 so raw events add up fast: 800 events from ``index=_internal`` came to 11 MB.
-End the search with ``| table`` or ``| fields`` and the fields the receiver
-needs, for example ``| table _time host status``.
+End the search with ``| table`` and the fields the receiver needs, for example
+``| table _time host status``. ``| fields`` isn't enough on its own: it keeps
+``_raw`` unless you also add ``| fields - _raw``.
 
 In SPL, the parameter is ``param.all_results_max_rows``; a value that isn't a whole
 number of at least 1 fails the alert.

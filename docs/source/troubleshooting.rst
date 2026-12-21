@@ -136,9 +136,10 @@ a value from the search results.
 ``Webhook receiver responded with HTTP status=413, response size=… bytes``
    The receiver refused the request as too large. Every ``$all_results$`` row
    goes into one body, and many receivers limit its size (nginx's default is
-   1 MB). Lower Max rows, or end the search with ``| table`` and only the fields
-   the receiver needs. The ``Sending POST request … with size=… bytes payload``
-   line before it gives the body's size.
+   1 MB). Narrow the search so it returns fewer rows, or end it with ``| table``
+   and only the fields the receiver needs. Lowering Max rows doesn't help: a
+   search over it sends nothing, not fewer rows. The ``Sending POST request …
+   with size=… bytes payload`` line before it gives the body's size.
 
 ``The results file isn't UTF-8 text``, ``The results file isn't a CSV file Splunk wrote``, ``A multivalue column in the results file isn't in Splunk's format``, ``Row 3 of the results file doesn't match its header``
    The file wasn't in the format Splunk writes. Please report it, with your
